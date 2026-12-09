@@ -35,7 +35,7 @@ TrustVault is a web app for sharing private PDFs. I built it so a document owner
    ```
 5. Create a PostgreSQL login role called `trustvault_app`. As the database admin, run these grants in the `trustvault` database.
    ```sql
-   GRANT CONNECT ON DATABASE trustvault TO trustvault_app;
+   GRANT CONNECT ON DATABASE trustvault TO trustvault_l0uy;
    GRANT USAGE ON SCHEMA public TO trustvault_app;
    GRANT SELECT, INSERT ON public.users TO trustvault_app;
    GRANT SELECT, INSERT, DELETE ON public.login_sessions TO trustvault_app;
@@ -69,4 +69,4 @@ To check against that saved checkpoint later, run:
 ```
 See [THREATS.md](THREATS.md) for the access-control and audit test results. See [PROMPTS.md](PROMPTS.md) for how I used AI while developing the project.
 ## Live demo
-Add the public URL here after deployment.
+https://trustvault-fxek.onrender.com/
