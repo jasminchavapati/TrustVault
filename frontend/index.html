@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrustVault | My Documents</title>
+  <style>
+:root {
+ color-scheme:light; font-family:"Segoe UI",system-ui,sans-serif;
+ --ink:#252041; --muted:#5b546d; --violet:#6434bd; --teal:#086452;
+ --line:#ded5ed; --surface:#fff;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;min-height:100vh;color:var(--ink);background:#f6f2ff}
+h1,h2,h3,p {margin:0}
+button,input,select {font:inherit}
+.shell {width:min(100% - 2rem,72rem);margin-inline:auto}
+.topbar {
+ background:linear-gradient(108deg,#452778,#6637b1 63%,#16665f);
+ color:white;border-bottom:3px solid #cbb3ff;
+}
+.identity {display:flex;align-items:center;gap:.8rem;padding-block:1rem}
+.identity-mark {display:grid;place-items:center;width:2.55rem;height:2.55rem;border-radius:.85rem;background:#d9fff1;color:#164e48;font-weight:900}
+.identity h1 {font-size:1.35rem;letter-spacing:-.04em}
+main.shell {padding-block:clamp(1.25rem,5vw,3.5rem)}
+.frame {width:min(100%,32rem);margin-inline:auto;border:1px solid var(--line);border-radius:1.5rem;overflow:hidden;background:var(--surface);box-shadow:0 18px 54px #53358d20}
+.auth-banner {padding:clamp(1.25rem,5vw,2.25rem);background:linear-gradient(120deg,#ece2ff 4%,#fce4f1 58%,#d7f8ed);border-bottom:1px solid var(--line)}
+.auth-banner p {color:#52426b;font-weight:650;font-size:.9rem}
+.auth-heading {font-size:clamp(1.8rem,6vw,2.55rem);letter-spacing:-.055em;margin-top:.3rem;line-height:1.1}
+.page {padding:clamp(1rem,4vw,1.8rem)}
+#login-form,#signup-form {display:grid;gap:1rem}
+label {display:grid;gap:.35rem;font-size:.9rem;font-weight:650}
+input,select {width:100%;min-width:0;border:1px solid #c7badb;border-radius:.65rem;background:#fff;color:var(--ink);padding:.65rem .7rem}
+button {border:1px solid transparent;border-radius:.65rem;background:var(--violet);color:#fff;padding:.62rem .85rem;min-height:2.55rem;font-size:.9rem;font-weight:700;cursor:pointer;transition:background-color .18s ease,box-shadow .18s ease}
+button:hover {background:#50259e;box-shadow:0 3px 10px #6434bd26}
+button:disabled {opacity:.55;cursor:wait}
+:is(button,a,input,select):focus-visible {outline:3px solid #237c72;outline-offset:3px}
+#show-signup {width:100%;margin-top:.75rem}
+#show-signup,#back-to-login,#logout,.audit-button {background:#eee5ff;color:#4c298b;border-color:#ddd0f7}
+#show-signup:hover,#back-to-login:hover,#logout:hover,.audit-button:hover {background:#e2d2fd}
+.revoke-button,.delete-button {background:#ffe5e7;color:#8b2540;border-color:#f2c5cf}
+.revoke-button:hover,.delete-button:hover {background:#ffd5dd}
+[role="status"] {margin-top:.7rem;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+[role="status"]:empty {display:none}
+body:has(#dashboard:not([hidden])) .auth-banner {display:none}
+body:has(#dashboard:not([hidden])) .frame {width:100%;overflow:visible;background:transparent;border:0;box-shadow:none}
+body:has(#dashboard:not([hidden])) .page {padding:0}
+body:has(#dashboard:not([hidden])) #status {margin:0 0 .8rem}
+.dashboard-heading {display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.dashboard-heading h2 {font-size:clamp(1.8rem,5vw,3rem);letter-spacing:-.06em}
+#upload-form {display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;margin-top:1rem;padding:1rem;border:1px dashed #71b29e;border-radius:1rem;background:#dcf8ee}
+#upload-form label {width:100%;color:#105b4d}
+#pdf {flex:1 1 14rem;max-width:100%}
+#pdf::file-selector-button {margin-right:.5rem;background:#e4dcfb;border:0;border-radius:.35rem;color:#432379;padding:.3rem .45rem;cursor:pointer}
+#upload-form button {background:var(--teal)}
+#upload-form button:hover {background:#064d3e}
+.document-grid {display:grid;gap:1rem;margin-top:1rem}
+@media(min-width:55rem) {.document-grid {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}}
+.document-group,#audit-panel {min-width:0;border:1px solid var(--line);border-radius:1rem;padding:1rem;background:#fff;box-shadow:0 8px 25px #33245d0e}
+.document-group h3,#audit-title {padding:.6rem .75rem;border-radius:.55rem;background:#eee5ff;color:#51278e;font-size:1.08rem;overflow-wrap:anywhere}
+.document-group + .document-group h3 {background:#fff0d8;color:#744007}
+#owned,#shared {display:grid;gap:.65rem;padding:0;margin:.8rem 0 0;list-style:none}
+#owned li,#shared li {padding:.85rem;border:1px solid var(--line);border-radius:.72rem;background:#fbf9ff;overflow-wrap:anywhere}
+#shared li {background:#fffcf4;border-color:#ebdcc2}
+.doc-heading {display:flex;align-items:start;gap:.6rem;font-weight:700;min-width:0}
+.doc-heading::before {content:"PDF";flex:none;padding:.22rem .38rem;border-radius:.35rem;background:#e6d8ff;color:#51278e;font-size:.7rem;letter-spacing:.04em}
+.doc-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .75rem;margin-top:.65rem}
+a {color:#582aa2;font-weight:650;text-underline-offset:.18em}
+.permission-badge {display:inline-block;margin-inline-start:.45rem;padding:.14rem .48rem;border-radius:1rem;background:#d9f5e9;color:#145743;font-size:.74rem}
+.access-form {display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;margin-top:.8rem;padding-top:.75rem;border-top:1px solid var(--line)}
+.access-form label:first-child {flex:1 1 13rem;min-width:0}
+.access-form p {flex-basis:100%;margin:0}
+#audit-panel {margin-top:1rem}
+.table-scroll {overflow-x:auto;margin-top:.7rem}
+table {width:100%;min-width:21rem;border-collapse:collapse;text-align:left;font-size:.9rem}
+th,td {padding:.65rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th {background:#e6f7f2;color:#145743}
+tbody tr:nth-child(even) {background:#f8f4ff}
+@media(prefers-reduced-motion:reduce) {* {transition:none!important}}
+</style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <header class="topbar border-b">
+    <div class="shell identity py-5">
+      <span aria-hidden="true" class="identity-mark">TV</span>
+      <h1 class="text-xl font-bold tracking-tight">TrustVault</h1>
+    </div>
+  </header>
+
+  <main class="shell py-6 sm:py-12">
+    <div class="frame grid overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl lg:grid-cols-[1.2fr_1fr]">
+      <div class="auth-banner">
+        <p>Private PDF sharing</p>
+        <h2 class="auth-heading">Access your vault</h2>
+      </div>
+      <div class="page flex min-w-0 flex-col justify-center">
+
+
+      <form id="login-form">
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Log in</button>
+      </form>
+
+      <button id="show-signup" type="button">Create account</button>
+
+      <form id="signup-form" hidden>
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>
+          Password (12 to 128 characters)
+          <input name="password" type="password" autocomplete="new-password"
+                 minlength="12" maxlength="128" required>
+        </label>
+        <button type="submit">Sign up</button>
+        <button id="back-to-login" type="button">Back to login</button>
+      </form>
+
+      <p id="status" class="my-3" role="status"></p>
+
+      <section id="dashboard" hidden>
+        <div class="dashboard-heading">
+          <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">My Documents</h2>
+          <button id="logout" type="button">Log out</button>
+        </div>
+
+        <form id="upload-form">
+          <label for="pdf">Choose a PDF (up to 5 MB)</label>
+          <input id="pdf" name="file" type="file" accept=".pdf,application/pdf" required>
+          <button type="submit">Upload PDF</button>
+        </form>
+        <p id="upload-status" class="mt-3" role="status"></p>
+
+        <div class="document-grid">
+        <section class="document-group mt-4 rounded-xl border border-slate-700">
+          <h3 class="text-lg font-semibold">Owned by me</h3>
+          <ul id="owned"></ul>
+        </section>
+
+        <section class="document-group mt-4 rounded-xl border border-slate-700">
+          <h3 class="text-lg font-semibold">Shared with me</h3>
+          <ul id="shared"></ul>
+        </section>
+
+        </div>
+
+        <section id="audit-panel" class="mt-4 rounded-xl border border-slate-700" hidden>
+          <h3 id="audit-title" class="break-words text-lg font-semibold">Audit Trail</h3>
+          <p id="audit-status" role="status"></p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Action</th>
+                  <th scope="col">Who</th>
+                  <th scope="col">Time</th>
+                </tr>
+              </thead>
+              <tbody id="audit-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.querySelector("#login-form");
+    const status = document.querySelector("#status");
+    const dashboard = document.querySelector("#dashboard");
+    const logoutButton = document.querySelector("#logout");
+    const uploadForm = document.querySelector("#upload-form");
+    const uploadStatus = document.querySelector("#upload-status");
+    const uploadButton = uploadForm.querySelector("button");
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data === null) {
+        throw new Error(data?.error || `Request failed (${response.status}).`);
+      }
+      return data;
+    }
+
+    const signupForm = document.querySelector("#signup-form");
+    const showSignup = document.querySelector("#show-signup");
+    const backToLogin = document.querySelector("#back-to-login");
+    const signupButton = signupForm.querySelector('button[type="submit"]');
+    const loginEmail = form.querySelector('[name="email"]');
+    const loginPassword = form.querySelector('[name="password"]');
+
+    function openLogin(message = "") {
+      signupForm.reset();
+      signupForm.hidden = true;
+      form.hidden = false;
+      showSignup.hidden = false;
+      status.textContent = message;
+    }
+
+    showSignup.addEventListener("click", () => {
+      form.reset();
+      form.hidden = true;
+      showSignup.hidden = true;
+      signupForm.hidden = false;
+      status.textContent = "";
+      signupForm.elements.email.focus();
+    });
+
+    backToLogin.addEventListener("click", () => {
+      openLogin();
+      loginEmail.focus();
+    });
+
+    signupForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const credentials = Object.fromEntries(new FormData(signupForm));
+
+      signupButton.disabled = true;
+      backToLogin.disabled = true;
+      status.textContent = "Creating account…";
+
+      try {
+        const account = await api("/signup", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(credentials)
+        });
+        openLogin("Account created. Log in to continue.");
+        loginEmail.value = account.email;
+        loginPassword.focus();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        signupButton.disabled = false;
+        backToLogin.disabled = false;
+      }
+    });
+
+    function createAccessForm(documentId) {
+      const accessForm = document.createElement("form");
+      accessForm.className = "access-form";
+
+      const emailLabel = document.createElement("label");
+      emailLabel.textContent = "Recipient email ";
+      const emailInput = document.createElement("input");
+      emailInput.type = "email";
+      emailInput.required = true;
+      emailLabel.append(emailInput);
+
+      const permissionLabel = document.createElement("label");
+      permissionLabel.textContent = "Permission ";
+      const permissionSelect = document.createElement("select");
+      permissionSelect.add(new Option("View", "view"));
+      permissionSelect.add(new Option("Download", "download"));
+      permissionLabel.append(permissionSelect);
+
+      const shareButton = document.createElement("button");
+      shareButton.type = "submit";
+      shareButton.textContent = "Share";
+
+      const revokeButton = document.createElement("button");
+      revokeButton.className = "revoke-button";
+      revokeButton.type = "submit";
+      revokeButton.textContent = "Revoke";
+
+      const message = document.createElement("p");
+      message.setAttribute("role", "status");
+      accessForm.append(
+        emailLabel, " ", permissionLabel, " ", shareButton, " ", revokeButton, message
+      );
+
+      accessForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const isRevoke = event.submitter === revokeButton;
+        const action = isRevoke ? "revoke" : "share";
+        const payload = {email: emailInput.value.trim()};
+        if (!isRevoke) {
+          payload.permission = permissionSelect.value;
+        }
+
+        shareButton.disabled = true;
+        revokeButton.disabled = true;
+        message.textContent = "Saving…";
+
+        try {
+          const result = await api(`/documents/${documentId}/${action}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+          });
+
+          message.textContent = isRevoke
+            ? `Access revoked for ${result.revoked_from}.`
+            : `Shared with ${result.shared_with} (${result.permission}).`;
+        } catch (error) {
+          message.textContent = error.message;
+        } finally {
+          shareButton.disabled = false;
+          revokeButton.disabled = false;
+        }
+      });
+
+      return accessForm;
+    }
+
+    const auditPanel = document.querySelector("#audit-panel");
+    const auditTitle = document.querySelector("#audit-title");
+    const auditStatus = document.querySelector("#audit-status");
+    const auditRows = document.querySelector("#audit-rows");
+    let auditRequestId = 0;
+
+    async function showAudit(documentId) {
+      const requestId = ++auditRequestId;
+      auditPanel.hidden = false;
+      auditTitle.textContent = "Audit Trail";
+      auditStatus.textContent = "Loading audit records…";
+      auditRows.replaceChildren();
+      auditPanel.scrollIntoView({block: "nearest"});
+
+      try {
+        const audit = await api(`/documents/${documentId}/audit`);
+        if (requestId !== auditRequestId) return;
+
+        auditTitle.textContent = `Audit Trail — ${audit.filename}`;
+        for (const entry of audit.entries) {
+          const row = auditRows.insertRow();
+          row.insertCell().textContent = entry.action;
+          row.insertCell().textContent = entry.actor_email;
+          row.insertCell().textContent = new Date(entry.created_at).toLocaleString();
+        }
+
+        auditStatus.textContent = audit.entries.length ? "" : "No audit records yet.";
+      } catch (error) {
+        if (requestId === auditRequestId) {
+          auditStatus.textContent = error.message;
+        }
+      }
+    }
+
+    async function deleteDocument(doc, button, item, list) {
+      if (!window.confirm(`Delete "${doc.filename}"?`)) return;
+
+      button.disabled = true;
+      try {
+        await api(`/documents/${doc.id}`, {method: "DELETE"});
+      } catch (error) {
+        if (!dashboard.hidden && item.isConnected) {
+          status.textContent = error.message;
+          button.disabled = false;
+        }
+        return;
+      }
+
+      if (dashboard.hidden || !item.isConnected) return;
+
+      item.remove();
+      if (list.childElementCount === 0) {
+        const emptyItem = document.createElement("li");
+        emptyItem.textContent = "No documents yet.";
+        list.append(emptyItem);
+      }
+
+      auditRequestId += 1;
+      auditPanel.hidden = true;
+      auditRows.replaceChildren();
+      auditStatus.textContent = "";
+      status.textContent = `Deleted ${doc.filename}.`;
+    }
+
+    function renderList(selector, documents, owned) {
+      const list = document.querySelector(selector);
+      list.replaceChildren();
+
+      if (documents.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "No documents yet.";
+        list.append(item);
+      }
+
+      for (const doc of documents) {
+        const item = document.createElement("li");
+        const heading = document.createElement("div");
+        heading.className = "doc-heading";
+        const filename = document.createElement("span");
+        filename.textContent = doc.filename;
+        heading.append(filename);
+        if (!owned) {
+          const badge = document.createElement("span");
+          badge.className = "permission-badge";
+          badge.textContent = doc.permission;
+          filename.append(badge);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "doc-actions";
+        item.append(heading, actions);
+
+        const preview = document.createElement("a");
+        preview.href = `/documents/${doc.id}/preview`;
+        preview.textContent = "Preview";
+        actions.append(preview);
+
+        if (owned || doc.permission === "download") {
+          const download = document.createElement("a");
+          download.href = `/documents/${doc.id}/download`;
+          download.textContent = "Download";
+          actions.append(download);
+        }
+
+        if (owned) {
+          const auditButton = document.createElement("button");
+          auditButton.className = "audit-button";
+          auditButton.type = "button";
+          auditButton.textContent = "Audit Trail";
+          auditButton.addEventListener("click", () => showAudit(doc.id));
+          const deleteButton = document.createElement("button");
+          deleteButton.className = "delete-button";
+          deleteButton.type = "button";
+          deleteButton.textContent = "Delete";
+          deleteButton.addEventListener("click", () => deleteDocument(doc, deleteButton, item, list));
+
+          actions.append(auditButton, deleteButton);
+          item.append(createAccessForm(doc.id));
+        }
+
+        list.append(item);
+      }
+    }
+
+    async function loadDocuments() {
+      const user = await api("/me");
+      const documents = await api("/documents");
+      renderList("#owned", documents.owned, true);
+      renderList("#shared", documents.shared_with_me, false);
+      status.textContent = `Signed in as ${user.email}`;
+      form.hidden = true;
+      signupForm.reset();
+      signupForm.hidden = true;
+      showSignup.hidden = true;
+      dashboard.hidden = false;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const credentials = Object.fromEntries(new FormData(form));
+      try {
+        await api("/login", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(credentials)
+        });
+        form.reset();
+        await loadDocuments();
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+
+    logoutButton.addEventListener("click", async () => {
+      try {
+        await api("/logout", {method: "POST"});
+        dashboard.hidden = true;
+        auditRequestId += 1;
+        auditPanel.hidden = true;
+        auditRows.replaceChildren();
+        auditStatus.textContent = "";
+        auditTitle.textContent = "Audit Trail";
+        uploadForm.reset();
+        uploadStatus.textContent = "";
+        openLogin("Logged out.");
+        loginEmail.focus();
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+
+    uploadForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = new FormData(uploadForm);
+      uploadButton.disabled = true;
+      logoutButton.disabled = true;
+      uploadStatus.textContent = "Uploading…";
+
+      try {
+        const uploaded = await api("/documents", {
+          method: "POST",
+          headers: {"X-TrustVault-Upload": "1"},
+          body
+        });
+
+        uploadForm.reset();
+        try {
+          await loadDocuments();
+          uploadStatus.textContent = `Uploaded ${uploaded.filename}.`;
+        } catch {
+          uploadStatus.textContent = "PDF uploaded. Refresh the page to see it.";
+        }
+      } catch (error) {
+        uploadStatus.textContent = error.message;
+      } finally {
+        uploadButton.disabled = false;
+        logoutButton.disabled = false;
+      }
+    });
+
+    loadDocuments().catch((error) => {
+      status.textContent = error.message;
+    });
+  </script>
+</body>
+</html>

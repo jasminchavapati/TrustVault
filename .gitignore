@@ -1,0 +1,33 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache and test output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Flask local instance data
+instance/
+
+# Private documents stored locally
+/backend/uploads/
+
+# PostgreSQL backups and audit checkpoints
+*.backup
+*.dump
+trustvault-audit-checkpoint*.json
+
+# Local log files
+*.log
+
+# Windows-generated files
+Thumbs.db
+Desktop.ini
