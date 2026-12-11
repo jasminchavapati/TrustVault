@@ -78,6 +78,84 @@ th,td {padding:.65rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere
 th {background:#e6f7f2;color:#145743}
 tbody tr:nth-child(even) {background:#f8f4ff}
 @media(prefers-reduced-motion:reduce) {* {transition:none!important}}
+
+.landing {display:grid;gap:clamp(1rem,2.8vw,1.65rem)}
+.hero {
+  display:grid;align-items:center;gap:clamp(1.5rem,5vw,4rem);
+  padding:clamp(1.3rem,5vw,4.5rem);
+  border:1px solid #dfd2f3;border-radius:clamp(1.1rem,3vw,2rem);
+  background:radial-gradient(ellipse at 96% 10%,#c7f0e4 0,transparent 47%),
+             linear-gradient(125deg,#f9f4ff,#f2e8ff 55%,#fbf2f7);
+  box-shadow:0 20px 55px #53358d16;
+}
+.hero-copy,.access-example {min-width:0}
+.hero h2 {max-width:12ch;font-size:clamp(2.5rem,6vw,4.8rem);line-height:.99;letter-spacing:-.07em;text-wrap:balance}
+.hero h2 span {color:#6434bd}
+.hero-copy > p {margin-top:1.15rem;max-width:47ch;color:#514663;line-height:1.65}
+.hero-actions {display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.5rem}
+.hero-actions button {min-height:2.8rem;padding-inline:1rem}
+.secondary-action,#back-home {background:#fff;color:#4c298b;border-color:#d7c4f3}
+.secondary-action:hover,#back-home:hover {background:#eee5ff}
+.access-example {padding:clamp(1rem,3.2vw,1.5rem);background:#fffffff2;border:1px solid #dfd5ef;border-radius:1.25rem;box-shadow:0 14px 42px #4b316d19}
+.access-example h3 {font-size:.85rem;color:#68587b}
+.example-file {display:flex;align-items:center;gap:.7rem;margin-block:.85rem 1rem;padding-bottom:1rem;border-bottom:1px solid #e9e0f4;font-weight:750;overflow-wrap:anywhere}
+.example-file span {flex:none;background:#eee5ff;color:#51278e;border-radius:.5rem;padding:.45rem;font-size:.73rem}
+.example-permissions {display:grid;gap:.55rem;margin:0}
+.example-permissions > div {display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem .7rem;border-radius:.55rem;background:#f8f5fd}
+.example-permissions dt {color:#443954;font-size:.85rem}
+.example-permissions dd {margin:0;flex:none;padding:.22rem .48rem;border-radius:100px;background:#e1f6ed;color:#145743;font-size:.75rem;font-weight:700}
+.example-permissions > div:last-child dd {background:#ffe5eb;color:#8a2b45}
+.feature-grid {display:grid;gap:.85rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.feature-card {min-width:0;border:1px solid var(--line);border-radius:1rem;background:#f2eaff;padding:1.2rem}
+.feature-card:nth-child(2) {background:#e6f5ef;border-color:#cce6da}
+.feature-card:nth-child(3) {background:#fff0f3;border-color:#f0d5dd}
+.feature-card h3 {font-size:1.05rem}
+.feature-card p {margin-top:.4rem;color:var(--muted);line-height:1.55}
+@media(min-width:50rem) {.hero {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+@media(max-width:28rem) {.hero-actions button {flex:1 1 auto}}
+#back-home {margin-top:1rem}
+#landing-status:empty {display:none}
+body:has(#dashboard:not([hidden])) #back-home {display:none}
+
+.password-feedback {margin-top:-.55rem;display:grid;gap:.4rem}
+.strength-track {height:.45rem;border-radius:1rem;background:#eee9f6;overflow:hidden}
+.strength-fill {display:block;height:100%;width:0;border-radius:inherit;transition:width .18s ease}
+.password-feedback[data-level="weak"] .strength-fill {width:33%;background:#c23b57}
+.password-feedback[data-level="medium"] .strength-fill {width:66%;background:#b27112}
+.password-feedback[data-level="strong"] .strength-fill {width:100%;background:#087d61}
+.password-feedback [role="status"] {margin:0;font-weight:650}
+.password-feedback[data-level="weak"] [role="status"],#confirm-feedback {color:#9b2943}
+.password-feedback[data-level="medium"] [role="status"] {color:#81500b}
+.password-feedback[data-level="strong"] [role="status"] {color:#086452}
+#confirm-feedback {margin:-.5rem 0 0}
+
+.dashboard-heading {
+  padding:clamp(1.2rem,4vw,2rem);
+  background:linear-gradient(112deg,#ece0fd,#f9eef7 65%,#e1f5ed);
+  border:1px solid var(--line);border-radius:1.2rem;
+}
+#dashboard #upload-form {padding:clamp(1rem,3vw,1.4rem);border-radius:1.1rem}
+#dashboard .document-grid {gap:1.2rem;margin-top:1.25rem}
+#dashboard .document-group {padding:clamp(1rem,3.3vw,1.55rem);border-radius:1.15rem}
+#dashboard .document-group h3 {padding:.8rem 1rem;font-size:1.18rem}
+#dashboard :is(#owned,#shared) {gap:.9rem;margin-top:1rem}
+#dashboard :is(#owned,#shared) li {padding:clamp(1rem,3vw,1.35rem);border-radius:.9rem}
+#dashboard .doc-heading {font-size:1.05rem}
+#dashboard .doc-actions {margin-top:.85rem;gap:.6rem .9rem}
+#dashboard .access-form {margin-top:1rem;padding-top:1rem}
+#audit-panel {margin-top:1.3rem;padding:clamp(.85rem,3vw,1.6rem);border-radius:1.2rem;scroll-margin-top:1rem}
+#audit-panel #audit-title {padding:.85rem 1rem;font-size:clamp(1.15rem,3vw,1.5rem)}
+#audit-panel .table-scroll {margin-top:1rem;max-height:28rem;overflow:auto;border:1px solid var(--line);border-radius:.8rem}
+#audit-panel table {min-width:36rem;font-size:.96rem}
+#audit-panel :is(th,td) {padding:.9rem 1rem}
+#audit-panel th {position:sticky;top:0}
+#audit-panel td:first-child {font-weight:700;color:#51278e}
+@media(min-width:55rem) {
+  #dashboard .document-grid {grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+}
+@media(max-width:35rem) {
+  #audit-panel :is(th,td) {padding:.75rem}
+}
 </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
@@ -89,7 +167,43 @@ tbody tr:nth-child(even) {background:#f8f4ff}
   </header>
 
   <main class="shell py-6 sm:py-12">
-    <div class="frame grid overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl lg:grid-cols-[1.2fr_1fr]">
+    <section id="landing" class="landing" aria-labelledby="landing-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <h2 id="landing-title" tabindex="-1">Share PDFs <span>on your terms.</span></h2>
+          <p>Choose who can preview or download your PDFs, remove access when needed, and check who opened each file.</p>
+          <div class="hero-actions">
+            <button id="home-signup" type="button">Create account</button>
+            <button id="home-login" class="secondary-action" type="button">Log in</button>
+          </div>
+          <p id="landing-status" role="status"></p>
+        </div>
+        <div class="access-example">
+          <h3>Example sharing permissions</h3>
+          <p class="example-file"><span aria-hidden="true">PDF</span> Project Report.pdf</p>
+          <dl class="example-permissions">
+            <div><dt>Classmate</dt><dd>View only</dd></div>
+            <div><dt>Project guide</dt><dd>Download</dd></div>
+            <div><dt>Former teammate</dt><dd>Revoked</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <h3>View &amp; Download</h3>
+          <p>Give a recipient a page preview or access to the original PDF.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Revoke Access</h3>
+          <p>Remove a recipient’s access so previously shared links stop working for them.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Audit Trail</h3>
+          <p>Check who viewed, downloaded, or changed access to a document.</p>
+        </article>
+      </div>
+    </section>
+    <div id="app-frame" hidden class="frame grid overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl lg:grid-cols-[1.2fr_1fr]">
       <div class="auth-banner">
         <p>Private PDF sharing</p>
         <h2 class="auth-heading">Access your vault</h2>
@@ -109,12 +223,24 @@ tbody tr:nth-child(even) {background:#f8f4ff}
         <label>Email <input name="email" type="email" autocomplete="username" required></label>
         <label>
           Password (12 to 128 characters)
-          <input name="password" type="password" autocomplete="new-password"
-                 minlength="12" maxlength="128" required>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password"
+                 minlength="12" maxlength="128" aria-describedby="strength-text" required>
         </label>
+        <div id="password-feedback" class="password-feedback">
+          <div class="strength-track" aria-hidden="true"><span class="strength-fill"></span></div>
+          <p id="strength-text" role="status">Password strength will appear here.</p>
+        </div>
+        <label>
+          Confirm password
+          <input id="confirm-password" type="password" autocomplete="new-password"
+                 maxlength="128" aria-describedby="confirm-feedback" required>
+        </label>
+        <p id="confirm-feedback" role="status"></p>
         <button type="submit">Sign up</button>
         <button id="back-to-login" type="button">Back to login</button>
       </form>
+
+      <button id="back-home" type="button">Back to home</button>
 
       <p id="status" class="my-3" role="status"></p>
 
@@ -147,7 +273,7 @@ tbody tr:nth-child(even) {background:#f8f4ff}
         <section id="audit-panel" class="mt-4 rounded-xl border border-slate-700" hidden>
           <h3 id="audit-title" class="break-words text-lg font-semibold">Audit Trail</h3>
           <p id="audit-status" role="status"></p>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="audit-title">
             <table>
               <thead>
                 <tr>
@@ -178,7 +304,9 @@ tbody tr:nth-child(even) {background:#f8f4ff}
       const response = await fetch(path, options);
       const data = await response.json().catch(() => null);
       if (!response.ok || data === null) {
-        throw new Error(data?.error || `Request failed (${response.status}).`);
+        const error = new Error(data?.error || `Request failed (${response.status}).`);
+        error.status = response.status;
+        throw error;
       }
       return data;
     }
@@ -190,21 +318,99 @@ tbody tr:nth-child(even) {background:#f8f4ff}
     const loginEmail = form.querySelector('[name="email"]');
     const loginPassword = form.querySelector('[name="password"]');
 
-    function openLogin(message = "") {
+    const landing = document.querySelector("#landing");
+    const appFrame = document.querySelector("#app-frame");
+    const landingStatus = document.querySelector("#landing-status");
+
+    const signupPassword = document.querySelector("#signup-password");
+    const confirmPassword = document.querySelector("#confirm-password");
+    const passwordFeedback = document.querySelector("#password-feedback");
+    const strengthText = document.querySelector("#strength-text");
+    const confirmFeedback = document.querySelector("#confirm-feedback");
+
+    function updatePasswordFeedback() {
+      const password = signupPassword.value;
+      const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9\s]/]
+        .filter((pattern) => pattern.test(password)).length;
+      const length = Array.from(password).length;
+
+      let strength = "";
+      if (length >= 16 || (length >= 14 && kinds >= 3)) {
+        strength = "strong";
+      } else if (length >= 12) {
+        strength = "medium";
+      } else if (length > 0) {
+        strength = "weak";
+      }
+
+      passwordFeedback.dataset.level = strength;
+      const labels = {
+        weak: "Weak · Use at least 12 characters.",
+        medium: "Medium · Try a longer password or passphrase.",
+        strong: "Strong",
+      };
+      const label = labels[strength] || "Password strength will appear here.";
+      if (strengthText.textContent !== label) strengthText.textContent = label;
+
+      const mismatch = confirmPassword.value && confirmPassword.value !== password;
+      confirmPassword.setCustomValidity(mismatch ? "Passwords do not match." : "");
+      if (mismatch) {
+        confirmPassword.setAttribute("aria-invalid", "true");
+      } else {
+        confirmPassword.removeAttribute("aria-invalid");
+      }
+      const message = mismatch ? "Passwords do not match." : "";
+      if (confirmFeedback.textContent !== message) confirmFeedback.textContent = message;
+    }
+
+    function resetSignup() {
       signupForm.reset();
+      updatePasswordFeedback();
+    }
+
+    signupPassword.addEventListener("input", updatePasswordFeedback);
+    confirmPassword.addEventListener("input", updatePasswordFeedback);
+
+    function showHome(message = "") {
+      appFrame.hidden = true;
+      landing.hidden = false;
+      landingStatus.textContent = message;
+      document.querySelector("#landing-title").focus();
+    }
+
+    function openLogin(message = "") {
+      resetSignup();
       signupForm.hidden = true;
       form.hidden = false;
       showSignup.hidden = false;
       status.textContent = message;
     }
 
-    showSignup.addEventListener("click", () => {
+    function openSignup() {
       form.reset();
       form.hidden = true;
       showSignup.hidden = true;
       signupForm.hidden = false;
       status.textContent = "";
       signupForm.elements.email.focus();
+    }
+
+    showSignup.addEventListener("click", openSignup);
+    document.querySelector("#home-login").addEventListener("click", () => {
+      landing.hidden = true;
+      appFrame.hidden = false;
+      openLogin();
+      loginEmail.focus();
+    });
+    document.querySelector("#home-signup").addEventListener("click", () => {
+      landing.hidden = true;
+      appFrame.hidden = false;
+      openSignup();
+    });
+    document.querySelector("#back-home").addEventListener("click", () => {
+      form.reset();
+      resetSignup();
+      showHome();
     });
 
     backToLogin.addEventListener("click", () => {
@@ -214,7 +420,13 @@ tbody tr:nth-child(even) {background:#f8f4ff}
 
     signupForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const credentials = Object.fromEntries(new FormData(signupForm));
+      updatePasswordFeedback();
+      if (!signupForm.reportValidity()) return;
+
+      const credentials = {
+        email: signupForm.elements.email.value,
+        password: signupPassword.value,
+      };
 
       signupButton.disabled = true;
       backToLogin.disabled = true;
@@ -436,9 +648,11 @@ tbody tr:nth-child(even) {background:#f8f4ff}
       renderList("#shared", documents.shared_with_me, false);
       status.textContent = `Signed in as ${user.email}`;
       form.hidden = true;
-      signupForm.reset();
+      resetSignup();
       signupForm.hidden = true;
       showSignup.hidden = true;
+      landing.hidden = true;
+      appFrame.hidden = false;
       dashboard.hidden = false;
     }
 
@@ -469,8 +683,9 @@ tbody tr:nth-child(even) {background:#f8f4ff}
         auditTitle.textContent = "Audit Trail";
         uploadForm.reset();
         uploadStatus.textContent = "";
-        openLogin("Logged out.");
-        loginEmail.focus();
+        form.reset();
+        resetSignup();
+        showHome("Logged out.");
       } catch (error) {
         status.textContent = error.message;
       }
@@ -506,7 +721,9 @@ tbody tr:nth-child(even) {background:#f8f4ff}
     });
 
     loadDocuments().catch((error) => {
-      status.textContent = error.message;
+      if (error.status === 401) return;
+      const target = landing.hidden ? status : landingStatus;
+      target.textContent = error.message;
     });
   </script>
 </body>
