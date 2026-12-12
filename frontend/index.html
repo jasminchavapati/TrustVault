@@ -156,6 +156,10 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
 @media(max-width:35rem) {
   #audit-panel :is(th,td) {padding:.75rem}
 }
+#forgot-form,#reset-form {display:grid;gap:1rem}
+#forgot-form p,#reset-form p {color:var(--muted);font-size:.9rem;line-height:1.6}
+#show-forgot {justify-self:start;min-height:0;padding:.15rem 0;color:var(--violet);background:transparent;text-decoration:underline;text-underline-offset:.2em}
+#show-forgot:hover {background:transparent;box-shadow:none;color:#47227b}
 </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
@@ -215,6 +219,7 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
         <label>Email <input name="email" type="email" autocomplete="username" required></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
         <button type="submit">Log in</button>
+        <button id="show-forgot" type="button">Forgot password?</button>
       </form>
 
       <button id="show-signup" type="button">Create account</button>
@@ -238,6 +243,32 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
         <p id="confirm-feedback" role="status"></p>
         <button type="submit">Sign up</button>
         <button id="back-to-login" type="button">Back to login</button>
+      </form>
+
+      <form id="forgot-form" hidden>
+        <p>Enter your TrustVault email to request a password reset link.</p>
+        <label>
+          Email
+          <input name="email" type="email" autocomplete="username" maxlength="254" required>
+        </label>
+        <button type="submit">Send reset link</button>
+        <button id="forgot-back" class="secondary-action" type="button">Back to login</button>
+      </form>
+
+      <form id="reset-form" hidden>
+        <p>Choose a new password with 12 to 128 characters.</p>
+        <label>
+          New password
+          <input name="password" type="password" autocomplete="new-password"
+                 minlength="12" maxlength="128" required>
+        </label>
+        <label>
+          Confirm password
+          <input name="confirmation" type="password" autocomplete="new-password"
+                 maxlength="128" required>
+        </label>
+        <button type="submit">Reset password</button>
+        <button id="reset-back" class="secondary-action" type="button">Back to login</button>
       </form>
 
       <button id="back-home" type="button">Back to home</button>
@@ -371,7 +402,100 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
     signupPassword.addEventListener("input", updatePasswordFeedback);
     confirmPassword.addEventListener("input", updatePasswordFeedback);
 
+    const forgotForm = document.querySelector("#forgot-form");
+    const resetForm = document.querySelector("#reset-form");
+    const forgotBack = document.querySelector("#forgot-back");
+    const resetBack = document.querySelector("#reset-back");
+    const backHome = document.querySelector("#back-home");
+    const forgotSubmit = forgotForm.querySelector('button[type="submit"]');
+    const resetSubmit = resetForm.querySelector('button[type="submit"]');
+    let resetToken = null;
+
+    function clearRecoveryForms() {
+      forgotForm.reset();
+      resetForm.reset();
+      forgotForm.hidden = true;
+      resetForm.hidden = true;
+      resetToken = null;
+    }
+
+    function showRecoveryForm(activeForm, field) {
+      landing.hidden = true;
+      appFrame.hidden = false;
+      dashboard.hidden = true;
+      form.hidden = true;
+      showSignup.hidden = true;
+      resetSignup();
+      signupForm.hidden = true;
+      activeForm.hidden = false;
+      status.textContent = "";
+      field.focus();
+    }
+
+    document.querySelector("#show-forgot").addEventListener("click", () => {
+      const email = loginEmail.value;
+      clearRecoveryForms();
+      form.reset();
+      forgotForm.elements.email.value = email;
+      showRecoveryForm(forgotForm, forgotForm.elements.email);
+    });
+
+    for (const button of [forgotBack, resetBack]) {
+      button.addEventListener("click", () => {
+        openLogin();
+        loginEmail.focus();
+      });
+    }
+
+    forgotForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = forgotForm.elements.email.value.trim();
+      forgotSubmit.disabled = forgotBack.disabled = backHome.disabled = true;
+      status.textContent = "Requesting a reset link…";
+      try {
+        const result = await api("/forgot-password", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({email}),
+        });
+        status.textContent = result.message;
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        forgotSubmit.disabled = forgotBack.disabled = backHome.disabled = false;
+      }
+    });
+
+    resetForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!resetToken) return;
+      const password = resetForm.elements.password.value;
+      if (password !== resetForm.elements.confirmation.value) {
+        status.textContent = "Passwords do not match.";
+        resetForm.elements.confirmation.focus();
+        return;
+      }
+
+      resetSubmit.disabled = resetBack.disabled = backHome.disabled = true;
+      status.textContent = "Updating your password…";
+      try {
+        const result = await api("/reset-password", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({token: resetToken, password}),
+        });
+        form.reset();
+        openLogin(result.message);
+        loginEmail.focus();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        resetSubmit.disabled = resetBack.disabled = backHome.disabled = false;
+      }
+    });
+
     function showHome(message = "") {
+      clearRecoveryForms();
       appFrame.hidden = true;
       landing.hidden = false;
       landingStatus.textContent = message;
@@ -379,6 +503,7 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
     }
 
     function openLogin(message = "") {
+      clearRecoveryForms();
       resetSignup();
       signupForm.hidden = true;
       form.hidden = false;
@@ -387,6 +512,7 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
     }
 
     function openSignup() {
+      clearRecoveryForms();
       form.reset();
       form.hidden = true;
       showSignup.hidden = true;
@@ -407,7 +533,7 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
       appFrame.hidden = false;
       openSignup();
     });
-    document.querySelector("#back-home").addEventListener("click", () => {
+    backHome.addEventListener("click", () => {
       form.reset();
       resetSignup();
       showHome();
@@ -653,6 +779,7 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
       showSignup.hidden = true;
       landing.hidden = true;
       appFrame.hidden = false;
+      clearRecoveryForms();
       dashboard.hidden = false;
     }
 
@@ -720,11 +847,25 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
       }
     });
 
-    loadDocuments().catch((error) => {
-      if (error.status === 401) return;
-      const target = landing.hidden ? status : landingStatus;
-      target.textContent = error.message;
-    });
+    const resetFragment = new URLSearchParams(window.location.hash.slice(1));
+    if (resetFragment.has("reset-token")) {
+      const token = resetFragment.get("reset-token");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+
+      if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        resetToken = token;
+        showRecoveryForm(resetForm, resetForm.elements.password);
+      } else {
+        showRecoveryForm(forgotForm, forgotForm.elements.email);
+        status.textContent = "This reset link is invalid. Request a new link.";
+      }
+    } else {
+      loadDocuments().catch((error) => {
+        if (error.status === 401) return;
+        const target = landing.hidden ? status : landingStatus;
+        target.textContent = error.message;
+      });
+    }
   </script>
 </body>
 </html>

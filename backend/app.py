@@ -2,10 +2,17 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
+import smtplib
+import ssl
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from io import BytesIO
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 import click
 import pymupdf
@@ -28,6 +35,7 @@ migrate = Migrate(app, db)
 
 SESSION_COOKIE = "trustvault_session"
 SESSION_DURATION = timedelta(hours=8)
+RESET_TOKEN_DURATION = timedelta(minutes=15)
 SECURE_COOKIE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
 MAX_PDF_SIZE = 5 * 1024 * 1024
 app.config["MAX_CONTENT_LENGTH"] = MAX_PDF_SIZE + 1024 * 1024
@@ -40,6 +48,18 @@ class User(db.Model):
     email = db.Column(db.String(254), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, server_default="user")
+
+
+class PasswordResetToken(db.Model):
+    __tablename__ = "password_reset_tokens"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False, index=True
+    )
+    token_hash = db.Column(db.String(64), nullable=False, unique=True)
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    used_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
 
 class LoginSession(db.Model):
@@ -119,6 +139,103 @@ def hash_token(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def reset_mail_settings():
+    origin = os.environ.get("APP_PUBLIC_URL", "").strip().rstrip("/")
+    provider = os.environ.get("RESET_EMAIL_PROVIDER", "smtp").strip().lower()
+    loopback = {"localhost", "127.0.0.1", "::1"}
+    try:
+        url = urlsplit(origin)
+        url.port  # Validate an explicit port, if present.
+    except ValueError:
+        return None
+
+    if not url.hostname or url.username or url.password or url.query or url.fragment or url.path:
+        return None
+
+    if provider == "resend":
+        api_key = os.environ.get("RESEND_API_KEY", "").strip()
+        sender = os.environ.get("RESET_EMAIL_FROM", "").strip()
+        if url.scheme != "https" or not api_key or not sender:
+            return None
+        return {"origin": origin, "sender": sender, "api_key": api_key}
+
+    if provider != "smtp":
+        return None
+    if not (url.scheme == "https" or (url.scheme == "http" and url.hostname in loopback)):
+        return None
+
+    host = os.environ.get("SMTP_HOST", "").strip()
+    sender = os.environ.get("SMTP_FROM", "").strip()
+    try:
+        port = int(os.environ.get("SMTP_PORT", "587"))
+    except ValueError:
+        return None
+    if not host or not sender or not 1 <= port <= 65535:
+        return None
+
+    username = os.environ.get("SMTP_USERNAME", "")
+    password = os.environ.get("SMTP_PASSWORD", "")
+    if bool(username) != bool(password):
+        return None
+    use_tls = os.environ.get("SMTP_STARTTLS", "true").lower() == "true"
+    if not use_tls and (host not in loopback or username):
+        return None
+
+    return {
+        "origin": origin,
+        "sender": sender,
+        "host": host,
+        "port": port,
+        "username": username,
+        "password": password,
+        "use_tls": use_tls,
+    }
+
+
+def send_reset_email(settings, recipient, token):
+    subject = "Reset your TrustVault password"
+    body = (
+        "Open this link to reset your TrustVault password:\n\n"
+        f"{settings['origin']}/#reset-token={token}\n\n"
+        "This link expires in 15 minutes and can be used once. "
+        "If you did not request a reset, ignore this email.\n"
+    )
+
+    if "api_key" in settings:
+        payload = json.dumps({
+            "from": settings["sender"],
+            "to": [recipient],
+            "subject": subject,
+            "text": body,
+        }).encode("utf-8")
+        outbound = Request(
+            "https://api.resend.com/emails",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {settings['api_key']}",
+                "Content-Type": "application/json",
+                "User-Agent": "TrustVault/1.0",
+            },
+            method="POST",
+        )
+        with urlopen(outbound, timeout=8) as response:
+            if not 200 <= response.status < 300:
+                raise OSError("Resend did not accept the email.")
+        return
+
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = settings["sender"]
+    message["To"] = recipient
+    message.set_content(body)
+    with smtplib.SMTP(settings["host"], settings["port"], timeout=8) as smtp:
+        if settings["use_tls"]:
+            smtp.starttls(context=ssl.create_default_context())
+        if settings["username"]:
+            smtp.login(settings["username"], settings["password"])
+        smtp.send_message(message)
+
+
 def session_from_cookie():
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
@@ -195,7 +312,7 @@ def login():
     if len(email) > 254 or not 12 <= len(password) <= 128:
         return {"error": "Invalid email or password."}, 401
 
-    user = db.session.scalar(db.select(User).where(User.email == email))
+    user = db.session.scalar(db.select(User).where(User.email == email).with_for_update())
     if user is None or not check_password_hash(user.password_hash, password):
         return {"error": "Invalid email or password."}, 401
 
@@ -224,6 +341,110 @@ def login():
         secure=SECURE_COOKIE,
     )
     return response
+
+
+@app.post("/forgot-password")
+def forgot_password():
+    data = request.get_json(silent=True)
+    email = data.get("email") if isinstance(data, dict) else None
+    if not isinstance(email, str) or not 1 <= len(email.strip()) <= 254:
+        return {"error": "Enter your email address."}, 400
+    email = email.strip().lower()
+    if email.count("@") != 1 or email.startswith("@") or email.endswith("@"):
+        return {"error": "Enter your email address."}, 400
+
+    settings = reset_mail_settings()
+    if settings is None:
+        return {"error": "Password reset email is not configured."}, 503
+
+    result = {"message": "If the account exists, a password reset link will be sent."}
+    user = db.session.scalar(db.select(User).where(User.email == email).with_for_update())
+    if user is None:
+        return result, 202
+
+    now = datetime.now(timezone.utc)
+    recent = db.session.scalar(
+        db.select(PasswordResetToken.id)
+        .where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.expires_at > now + RESET_TOKEN_DURATION - timedelta(minutes=1),
+        )
+        .limit(1)
+    )
+    if recent is not None:
+        return result, 202
+
+    token = secrets.token_urlsafe(32)
+    db.session.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=hash_token(token),
+            expires_at=now + RESET_TOKEN_DURATION,
+        )
+    )
+    db.session.commit()
+
+    try:
+        send_reset_email(settings, email, token)
+    except HTTPError as error:
+        app.logger.warning("Password reset email API returned HTTP %s.", error.code)
+    except (OSError, ValueError, smtplib.SMTPException):
+        app.logger.warning("Password reset email delivery failed.")
+    return result, 202
+
+
+@app.post("/reset-password")
+def reset_password():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return {"error": "Send the reset token and new password."}, 400
+
+    token = data.get("token")
+    password = data.get("password")
+    if not isinstance(password, str) or not 12 <= len(password) <= 128:
+        return {"error": "Password must be 12 to 128 characters."}, 400
+    invalid = {"error": "This reset link is invalid or has expired."}
+    if not isinstance(token, str) or re.fullmatch(r"[A-Za-z0-9_-]{43}", token) is None:
+        return invalid, 400
+
+    token_digest = hash_token(token)
+    user_id = db.session.scalar(
+        db.select(PasswordResetToken.user_id).where(
+            PasswordResetToken.token_hash == token_digest
+        )
+    )
+    if user_id is None:
+        return invalid, 400
+
+    # Serialize recovery and login for the same account.
+    user = db.session.get(User, user_id, with_for_update=True)
+    if user is None:
+        return invalid, 400
+
+    now = datetime.now(timezone.utc)
+    claimed = db.session.execute(
+        db.update(PasswordResetToken)
+        .where(
+            PasswordResetToken.token_hash == token_digest,
+            PasswordResetToken.used_at.is_(None),
+            PasswordResetToken.expires_at > now,
+        )
+        .values(used_at=now)
+        .returning(PasswordResetToken.id)
+    ).scalar_one_or_none()
+    if claimed is None:
+        return invalid, 400
+
+    user.password_hash = generate_password_hash(password)
+    db.session.execute(
+        db.update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user_id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    db.session.execute(db.delete(LoginSession).where(LoginSession.user_id == user_id))
+    append_audit(actor_id=user_id, action="password_reset")
+    db.session.commit()
+    return {"message": "Password updated. Log in with your new password."}
 
 
 @app.get("/me")
