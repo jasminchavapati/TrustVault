@@ -12,7 +12,7 @@ I uploaded a PDF as Account A and opened its preview. Then I opened the same URL
 
 A recipient might save the preview or download URL while they have access. Flask checks the current permission in PostgreSQL on each request.
 
-I gave Account B download access and checked that the links worked. Then I revoked access from Account A and tried both links again while B was still signed in. Both returned `404`, and the PDF disappeared from B's Shared with me list after refresh.
+I gave Account B download access and checked that the links worked. Then I revoked access from Account A and tried both links again while B was still signed in. Both returned `404`, and the PDF disappeared from B's **Shared with me** list after refresh.
 
 Revoking access blocks future requests. A PDF already downloaded by the recipient stays on their device.
 
@@ -42,3 +42,15 @@ Each audit entry is linked to the previous one with an HMAC. The verifier checks
 - In a separate clean copy, I removed the entry at position 2. The verifier reported `Broken audit link at position 2.`
 
 The separate checkpoint covers the history up to its saved position. A rollback of newer entries together with the database's chain state may go undetected until a newer checkpoint is saved.
+
+## Manage access — Seeing who a document is shared with
+
+The recipient list contains email addresses and permissions. When the **Manage access** panel requests that list, Flask checks that the signed-in user owns the active document. A signed-in recipient who requests the same permissions URL should receive `404`.
+
+I checked the owner flow by sharing a PDF, changing the permission, and revoking access. The recipient list updated after each change.
+
+## Forgot password — Reusing a reset link
+
+TrustVault stores a hash of each reset token. A token expires after 15 minutes. On a successful reset, Flask marks the token as used, invalidates the account's other outstanding reset links and sessions, and writes a `password_reset` audit entry.
+
+I tested the reset flow locally with Mailpit. After setting a new password, the old password failed and the new password worked. When I tried to use the same link again, the app rejected it.
