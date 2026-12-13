@@ -160,6 +160,17 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
 #forgot-form p,#reset-form p {color:var(--muted);font-size:.9rem;line-height:1.6}
 #show-forgot {justify-self:start;min-height:0;padding:.15rem 0;color:var(--violet);background:transparent;text-decoration:underline;text-underline-offset:.2em}
 #show-forgot:hover {background:transparent;box-shadow:none;color:#47227b}
+#owned .manage-access {
+  margin-top: .95rem;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: #f6efff;
+}
+.manage-access summary {cursor:pointer;font-weight:700;color:#51278e}
+.manage-access summary:focus-visible {outline:3px solid #237c72;outline-offset:3px}
+.manage-access ul {display:grid;gap:.45rem;padding:0;margin:.75rem 0;list-style:none}
+#owned .manage-access li {padding:.55rem .7rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
@@ -575,7 +586,46 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
       }
     });
 
-    function createAccessForm(documentId) {
+    function createManageAccess(documentId) {
+      const panel = document.createElement("details");
+      panel.className = "manage-access";
+
+      const label = document.createElement("summary");
+      label.textContent = "Manage access";
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      const list = document.createElement("ul");
+      let requestId = 0;
+
+      async function refreshAccess() {
+        const id = ++requestId;
+        list.replaceChildren();
+        status.textContent = "Loading shared users…";
+
+        try {
+          const {recipients} = await api(`/documents/${documentId}/permissions`);
+          if (id !== requestId) return;
+
+          status.textContent = recipients.length ? "" : "No active shares.";
+          for (const recipient of recipients) {
+            const row = document.createElement("li");
+            const permission = recipient.permission === "download" ? "Download" : "View only";
+            row.textContent = `${recipient.email} · ${permission}`;
+            list.append(row);
+          }
+        } catch (error) {
+          if (id === requestId) status.textContent = error.message;
+        }
+      }
+
+      panel.addEventListener("toggle", () => {
+        if (panel.open) refreshAccess();
+      });
+      panel.append(label, status, list, createAccessForm(documentId, refreshAccess));
+      return panel;
+    }
+
+    function createAccessForm(documentId, onAccessChanged) {
       const accessForm = document.createElement("form");
       accessForm.className = "access-form";
 
@@ -632,6 +682,7 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
           message.textContent = isRevoke
             ? `Access revoked for ${result.revoked_from}.`
             : `Shared with ${result.shared_with} (${result.permission}).`;
+          onAccessChanged();
         } catch (error) {
           message.textContent = error.message;
         } finally {
@@ -760,7 +811,7 @@ body:has(#dashboard:not([hidden])) #back-home {display:none}
           deleteButton.addEventListener("click", () => deleteDocument(doc, deleteButton, item, list));
 
           actions.append(auditButton, deleteButton);
-          item.append(createAccessForm(doc.id));
+          item.append(createManageAccess(doc.id));
         }
 
         list.append(item);

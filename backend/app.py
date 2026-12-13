@@ -598,6 +598,38 @@ def download_document(document_id):
     return response
 
 
+@app.get("/documents/<int:document_id>/permissions")
+def list_document_permissions(document_id):
+    owner_id = current_user_id()
+    if owner_id is None:
+        return {"error": "Login required."}, 401
+
+    rows = db.session.execute(
+        db.select(User.email, DocumentPermission.permission)
+        .select_from(Document)
+        .outerjoin(DocumentPermission, DocumentPermission.document_id == Document.id)
+        .outerjoin(User, User.id == DocumentPermission.user_id)
+        .where(
+            Document.id == document_id,
+            Document.owner_id == owner_id,
+            Document.deleted_at.is_(None),
+        )
+        .order_by(User.email)
+    ).all()
+    if not rows:
+        return {"error": "Document not found."}, 404
+
+    response = jsonify({
+        "recipients": [
+            {"email": email, "permission": permission}
+            for email, permission in rows
+            if email is not None
+        ]
+    })
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.post("/documents/<int:document_id>/share")
 def share_document(document_id):
     owner_id = current_user_id()
