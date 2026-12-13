@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import hmac
 import json
@@ -11,7 +12,7 @@ from email.message import EmailMessage
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 import click
@@ -152,6 +153,24 @@ def reset_mail_settings():
     if not url.hostname or url.username or url.password or url.query or url.fragment or url.path:
         return None
 
+    if provider == "gmail":
+        sender = os.environ.get("GMAIL_SENDER", "").strip()
+        client_id = os.environ.get("GMAIL_CLIENT_ID", "").strip()
+        client_secret = os.environ.get("GMAIL_CLIENT_SECRET", "").strip()
+        refresh_token = os.environ.get("GMAIL_REFRESH_TOKEN", "").strip()
+        if url.scheme != "https" or not all((sender, client_id, client_secret, refresh_token)):
+            return None
+        return {
+            "origin": origin,
+            "sender": sender,
+            "gmail_oauth": {
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "refresh_token": refresh_token,
+                "grant_type": "refresh_token",
+            },
+        }
+
     if provider == "resend":
         api_key = os.environ.get("RESEND_API_KEY", "").strip()
         sender = os.environ.get("RESET_EMAIL_FROM", "").strip()
@@ -192,6 +211,38 @@ def reset_mail_settings():
     }
 
 
+def send_gmail_message(oauth, message):
+    token_request = Request(
+        "https://oauth2.googleapis.com/token",
+        data=urlencode(oauth).encode("ascii"),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    try:
+        with urlopen(token_request, timeout=8) as response:
+            token_data = json.load(response)
+    except HTTPError as error:
+        raise OSError(f"Google OAuth token refresh failed (HTTP {error.code}).") from None
+
+    access_token = token_data.get("access_token") if isinstance(token_data, dict) else None
+    if not isinstance(access_token, str) or not access_token:
+        raise OSError("Google OAuth did not return an access token.")
+
+    raw = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
+    send_request = Request(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        data=json.dumps({"raw": raw}).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urlopen(send_request, timeout=8) as response:
+        if not 200 <= response.status < 300:
+            raise OSError("Gmail did not accept the message.")
+
+
 def send_reset_email(settings, recipient, token):
     subject = "Reset your TrustVault password"
     body = (
@@ -228,6 +279,10 @@ def send_reset_email(settings, recipient, token):
     message["From"] = settings["sender"]
     message["To"] = recipient
     message.set_content(body)
+    if "gmail_oauth" in settings:
+        send_gmail_message(settings["gmail_oauth"], message)
+        return
+
     with smtplib.SMTP(settings["host"], settings["port"], timeout=8) as smtp:
         if settings["use_tls"]:
             smtp.starttls(context=ssl.create_default_context())
@@ -389,7 +444,7 @@ def forgot_password():
     except HTTPError as error:
         app.logger.warning("Password reset email API returned HTTP %s.", error.code)
     except (OSError, ValueError, smtplib.SMTPException):
-        app.logger.warning("Password reset email delivery failed.")
+        app.logger.warning("Password reset email delivery failed. Check the configured email provider.")
     return result, 202
 
 
